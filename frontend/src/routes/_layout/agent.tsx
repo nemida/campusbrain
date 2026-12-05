@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -31,6 +31,10 @@ import { streamAgentChat, ApiError, type AgentEvent, type ApiMockPaper } from "@
 import { downloadMockPaperPdf } from "@/lib/mockPaperPdf";
 
 export const Route = createFileRoute("/_layout/agent")({
+  validateSearch: (search: Record<string, unknown>): { paperId?: string } =>
+    typeof search["paperId"] === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(search["paperId"])
+      ? { paperId: search["paperId"] }
+      : {},
   head: () => ({ meta: [{ title: "AI Coach — CampusBrain" }] }),
   component: AgentPage,
 });
@@ -250,10 +254,11 @@ const EMPTY_HISTORY: { role: "user" | "assistant"; content: string }[] = [];
 
 function AgentPage() {
   const { user } = useAuthStore();
+  const { paperId } = Route.useSearch();
   const [loginOpen, setLoginOpen] = useState(false);
 
   // Kept in a module-level store (keyed per user) so the conversation survives tab switches.
-  const chatKey = `agent:${user?.id ?? "anon"}`;
+  const chatKey = `agent:${user?.id ?? "anon"}${paperId ? `:paper:${paperId}` : ""}`;
   const [chatItems, setChatItems] = useSharedState<ChatItem[]>(`${chatKey}:items`, EMPTY_ITEMS);
   const [history, setHistory] = useSharedState<{ role: "user" | "assistant"; content: string }[]>(
     `${chatKey}:history`,
@@ -290,7 +295,7 @@ function AgentPage() {
     let streamed = ""; // fallback: text accumulated from tokens
 
     try {
-      await streamAgentChat(userMsg, history, (event: AgentEvent) => {
+      await streamAgentChat(userMsg, history, paperId, (event: AgentEvent) => {
         switch (event.type) {
           case "token": {
             const delta = event.content ?? "";
@@ -449,6 +454,14 @@ function AgentPage() {
       </div>
 
       {/* Messages */}
+      {paperId && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-md bg-accent p-3 text-sm">
+          <span>Asking about the selected paper</span>
+          <Link to="/agent" search={{}} className="text-primary underline">
+            General chat
+          </Link>
+        </div>
+      )}
       <div ref={messagesRef} className="chat-scroll flex-1 space-y-3 overflow-y-auto pb-4 pr-3">
         {chatItems.length === 0 && !loading && (
           <div className="flex h-full flex-col items-center justify-center text-center">
@@ -463,7 +476,10 @@ function AgentPage() {
               create quizzes and flashcards.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS.map((s) => (
+              {(paperId
+                ? ["Show me the questions in this paper", "What topics does this paper cover?"]
+                : SUGGESTIONS
+              ).map((s) => (
                 <button
                   key={s}
                   onClick={() => void sendMessage(s)}

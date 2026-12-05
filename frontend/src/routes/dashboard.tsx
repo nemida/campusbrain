@@ -1,5 +1,5 @@
-﻿import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   BookOpen,
@@ -29,7 +29,6 @@ import {
   fetchPapers,
   fetchSyllabi,
   deletePaper,
-  fetchBotUrl,
   trackActivity,
   ApiError,
   type ApiSyllabus,
@@ -49,13 +48,13 @@ export const Route = createFileRoute("/dashboard")({
       {
         name: "description",
         content:
-          "Browse subjects by year, semester and branch, download previous year question papers, and chat with any paper using the CampusBrain AI assistant.",
+          "Browse subjects by year, semester and branch, download previous year question papers, and ask AI Coach about indexed papers.",
       },
       { property: "og:title", content: "CampusBrain — Academic Portal for PYQs" },
       {
         property: "og:description",
         content:
-          "A clean academic portal to find subjects, download previous year papers, and study with an AI assistant.",
+          "Find subjects, download past papers, and study indexed questions with AI Coach.",
       },
     ],
   }),
@@ -94,19 +93,6 @@ function Dashboard() {
   // Syllabus for the currently selected subject
   const [syllabi, setSyllabi] = useState<ApiSyllabus[]>([]);
   const [syllabusOpen, setSyllabusOpen] = useState(true);
-
-  // Bot URL — fetched once on mount from /api/bot/url (no resourceId)
-  const [baseBotUrl, setBaseBotUrl] = useState("#");
-
-  // Per-paper bot URLs: resourceId → url (fetched lazily on first open)
-  const paperBotUrls = useRef<Map<string, string>>(new Map());
-
-  // Fetch bot base URL once
-  useEffect(() => {
-    fetchBotUrl()
-      .then(setBaseBotUrl)
-      .catch(() => undefined);
-  }, []);
 
   // Fetch subjects whenever branch / semester / search changes
   useEffect(() => {
@@ -241,29 +227,6 @@ function Dashboard() {
     }
   }
 
-  // Fetch and open bot URL for a specific paper
-  const handleChatWithPaper = useCallback(
-    async (paper: Paper) => {
-      let url = paperBotUrls.current.get(paper.id);
-      if (url) {
-        window.open(url, "_blank", "noopener,noreferrer");
-        return;
-      }
-      // Open the tab synchronously so popup blockers don't block it after the await
-      const win = window.open("about:blank", "_blank");
-      if (win) win.opener = null;
-      try {
-        url = await fetchBotUrl(paper.id);
-        paperBotUrls.current.set(paper.id, url);
-      } catch {
-        url = baseBotUrl;
-      }
-      if (win) win.location.href = url;
-      else window.location.assign(url);
-    },
-    [baseBotUrl],
-  );
-
   function handleNewPaper(paper: Paper) {
     setPapers((prev) => [paper, ...prev]);
     // Update the paper count on the subject card immediately
@@ -292,7 +255,6 @@ function Dashboard() {
         userName={user?.name}
         query={query}
         onQueryChange={setQuery}
-        botUrl={baseBotUrl}
         onLoginClick={() => setLoginOpen(true)}
         onLogout={() => {
           void authLogout();
@@ -621,19 +583,21 @@ function Dashboard() {
                               <Download className="size-3.5" />
                               Download File
                             </a>
-                            <button
-                              onClick={() => {
-                                if (canUseStudyTools)
+                            {canUseStudyTools && (
+                              <Link
+                                to="/agent"
+                                search={{ paperId: p.id }}
+                                onClick={() => {
                                   trackActivity({ resourceId: p.id, activityType: "VIEW" }).catch(
                                     () => undefined,
                                   );
-                                void handleChatWithPaper(p);
-                              }}
-                              className="btn btn-outline btn-sm"
-                            >
-                              <MessageSquare className="size-3.5" />
-                              Chat with Paper
-                            </button>
+                                }}
+                                className="btn btn-outline btn-sm"
+                              >
+                                <MessageSquare className="size-3.5" />
+                                Ask AI Coach
+                              </Link>
+                            )}
                             {isAdmin && (
                               <button
                                 onClick={() => void handleDelete(p)}

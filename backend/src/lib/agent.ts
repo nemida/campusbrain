@@ -104,11 +104,13 @@ const WRITE_TOOLS = new Set(["generate_mcq", "generate_flashcards"]);
 
 const buildSystemPrompt = (
   profileJson: string,
+  paperId?: string,
 ) => `You are CampusBrain's AI study coach for university students: you search past papers and questions, build study plans, and create quizzes and flashcards.
 Today: ${new Date().toISOString().slice(0, 10)}
 
 Student profile (already loaded; don't ask for it again):
 ${profileJson}
+${paperId ? `\nThe student opened this chat from past paper ID "${paperId}". For questions about this paper, call get_paper_questions with this exact ID before answering. Reuse its result for follow-ups when available. This paper ID takes precedence over profile-based subject selection and requires no subject clarification. If there are no extracted questions, tell the student.\n` : ""}
 
 Tools: search_textbook_notes, get_common_topics, search_questions (max 3 topics), build_mock_paper, search_papers, get_syllabus, get_mcq_history, generate_mcq (max 15), generate_flashcards (max 20), list_papers, get_paper_questions, answer_question.
 
@@ -335,6 +337,7 @@ export async function streamAgent(
   history: ChatTurn[],
   onEvent: (event: AgentEvent) => void,
   signal?: AbortSignal,
+  paperId?: string,
 ): Promise<void> {
   if (!env.GROQ_API_KEY && !env.GEMINI_API_KEY) {
     onEvent({
@@ -350,7 +353,7 @@ export async function streamAgent(
     onEvent({ type: "artifact", artifact }),
   );
   const profileJson = await fetchUserProfile(userId);
-  const systemPrompt = buildSystemPrompt(profileJson);
+  const systemPrompt = buildSystemPrompt(profileJson, paperId);
   const baseHistory = toLangChainHistory(history);
 
   const exhaustedToday = new Set<string>(); // models out of daily quota

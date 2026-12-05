@@ -1,4 +1,4 @@
-import { Search, Sparkles, LogOut, Menu, X, Brain } from "lucide-react";
+import { Search, LogOut, Menu, X, Brain } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/lib/auth";
@@ -11,7 +11,6 @@ type Props = {
   onQueryChange: (v: string) => void;
   onLoginClick: () => void;
   onLogout: () => void;
-  botUrl: string;
 };
 
 const primaryLinks = [
@@ -47,15 +46,7 @@ function initials(name: string): string {
   );
 }
 
-export function Header({
-  isAdmin,
-  userName,
-  query,
-  onQueryChange,
-  onLoginClick,
-  onLogout,
-  botUrl,
-}: Props) {
+export function Header({ isAdmin, userName, query, onQueryChange, onLoginClick, onLogout }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const submitSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -144,15 +135,6 @@ export function Header({
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <a
-            href={botUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-primary btn-sm"
-          >
-            <Sparkles className="size-3.5" />
-            Ask AI
-          </a>
           {isLoggedIn ? (
             <div className="hidden items-center gap-1.5 sm:flex">
               {allowed && (

@@ -137,7 +137,6 @@ Open [localhost:3000](http://localhost:3000). If you choose another port, add th
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                              | Required, distinct signing secrets; at least 32 characters                  |
 | `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`                      | Positive duration such as `15m` / `7d`                                      |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Required storage configuration                                              |
-| `BOT_BASE_URL`                                                         | Required URL for the external Streamlit paper-chat integration              |
 | `FRONTEND_URL`                                                         | Primary allowed browser origin; default `http://localhost:3000`             |
 | `CORS_ORIGINS`                                                         | Comma-separated additional **exact origins**, including preview deployments |
 | `STUDY_FEATURE_ACCESS`                                                  | `admin` (default) or `signed-in`; see [roles and permissions](#roles-and-permissions) |
@@ -228,7 +227,7 @@ The full analysis and design report is included [below](#project-analysis-and-de
 
 Study features default to **admin-only**. This includes My Dashboard, Textbook Notes, Study Plan, Groups, PYQ Finder, Profile, MCQs, Flashcards and AI Coach. Set `STUDY_FEATURE_ACCESS=signed-in` in the backend environment and restart the API to open those features to all signed-in accounts. The frontend reads the mode from `GET /api/config/study-access` without a rebuild. The API enforces the same policy on feature requests.
 
-Public paper browsing and syllabus viewing are available in both modes. The **Admin** page and catalogue management require the Admin role in both modes.
+Public paper browsing and syllabus viewing are available in both modes. A paper’s **Ask AI Coach** action opens a dedicated chat about that paper’s indexed questions when the account has study access. The **Admin** page and catalogue management require the Admin role in both modes.
 
 | Action | Student | Teacher | Admin |
 | --- | --- | --- | --- |
@@ -604,7 +603,7 @@ defines a route. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
 
 ## Feature review and efficiency changes
 
-This pass preserves the existing UI design. The Streamlit paper-chat integration has been restored alongside the built-in AI Coach. Improvements target behavior, database work, provider calls and recovery from errors.
+This pass preserves the existing UI design. Improvements target behavior, database work, provider calls and recovery from errors.
 
 ### Review coverage
 
@@ -704,7 +703,7 @@ Teachers and admins also need a simple way to upload papers and maintain the syl
 | FR-12 | Profile             | Students set year, branch and semester, and enrol in subjects, which personalises the rest of the app.                                                                                                                                                                                            |
 | FR-13 | Dashboard           | A personalised dashboard shows activity (views, downloads, quiz attempts, plan-day completions) and progress.                                                                                                                                                                                     |
 | FR-14 | AI agent            | A chat agent streams its tool calls, tool results and answer tokens. It can search papers, find common topics, generate quizzes, flashcards and a downloadable mock paper, list available papers, fetch all questions from a specific paper, and generate model answers for individual questions. |
-| FR-15 | Bot handoff         | The backend returns the URL of an external AI bot service for chatting with a paper.                                                                                                                                                                                                              |
+| FR-15 | Paper questions in AI Coach | Users with study access can open AI Coach from a paper and ask about its indexed questions. |
 | FR-16 | Health check        | `GET /api/health` reports service status for Docker and load balancers.                                                                                                                                                                                                                           |
 
 ##### 3.1.2 Non-functional Requirements of the Project
@@ -807,14 +806,12 @@ flowchart LR
     CL[("Cloudinary")]
     LLM(["LLM providers: Groq / Gemini / OpenAI"])
     EMB(["Embedding provider: Gemini / HuggingFace"])
-    BOT(["External paper-chat bot"])
 
     U -- "credentials, uploads, queries" --> SYS
     SYS -- "papers, answers, quizzes, plans" --> U
     SYS <-- "PDF files" --> CL
     SYS <-- "prompts / completions" --> LLM
     SYS <-- "text / vectors" --> EMB
-    SYS -- "bot URL handoff" --> BOT
 ```
 
 ##### Data Flow Diagram: Level 1
@@ -942,7 +939,6 @@ flowchart LR
 | Dashboard      | `routes/dashboard.ts`                                                                                                | Aggregates user activity and progress. Records activity events.                                                                                                                                                                                                                                       |
 | AI layer       | `lib/ai.ts`                                                                                                          | Chat and vision completion with a chain of Groq models, then optional providers.                                                                                                                                                                                                                      |
 | Agent          | `routes/agent.ts`, `lib/agent.ts`, `lib/agentTools.ts`, `lib/mockPaper.ts`                                           | LangGraph ReAct agent streamed over SSE, with tools listed below.                                                                                                                                                                                                                                     |
-| Bot handoff    | `routes/bot.ts`                                                                                                      | Returns the external bot URL.                                                                                                                                                                                                                                                                         |
 
 **Agent tools:** `search_textbook_notes`, `search_papers`, `search_questions`, `get_common_topics`, `build_mock_paper`, `get_syllabus`, `get_mcq_history`, `generate_mcq`, `generate_flashcards`, `list_papers`, `get_paper_questions`, `answer_question`.
 
@@ -993,7 +989,6 @@ All routes are served under `/api`.
 | `/profile`               | Profile and enrolled subjects                                                                                                 |
 | `/dashboard`             | `me`, `activity`                                                                                                              |
 | `/agent`                 | `POST /chat` (SSE stream)                                                                                                     |
-| `/bot`                   | `GET /url`                                                                                                                    |
 | `/health`                | Liveness check                                                                                                                |
 
 ##### System architecture

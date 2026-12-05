@@ -1,7 +1,6 @@
 # ── CampusBrain — Docker Compose ──────────────────────────────────────────────
 # Service: backend API only
 # Database: use an external hosted Postgres (e.g. Neon, Supabase, Railway)
-# The Streamlit RAG app is a separate deployed service (not included here).
 #
 # Quick start:
 #   1. cp backend/.env.example backend/.env   # fill in secrets + DATABASE_URL

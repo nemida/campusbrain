@@ -258,7 +258,6 @@ before(async () => {
     CLOUDINARY_CLOUD_NAME: "test",
     CLOUDINARY_API_KEY: "test",
     CLOUDINARY_API_SECRET: "test",
-    BOT_BASE_URL: "https://example.com",
     GROQ_API_KEY: "",
     GEMINI_API_KEY: "",
     HUGGINGFACE_API_KEY: "",

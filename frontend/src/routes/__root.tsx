@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Find subjects by semester, download previous year papers, and chat with them using AI.",
+          "Find subjects by semester, download past papers, and ask AI Coach about indexed questions.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

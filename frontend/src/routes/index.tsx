@@ -23,7 +23,6 @@ import {
   useTransform,
   useMotionTemplate,
 } from "motion/react";
-import { fetchBotUrl } from "@/lib/api";
 import { isStudyPath, useStudyAccess } from "@/lib/studyAccess";
 
 export const Route = createFileRoute("/")({
@@ -33,7 +32,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Browse previous year question papers by branch and semester, chat with any paper, drill MCQs, review flashcards and build a day-by-day study plan.",
+          "Browse previous year question papers by branch and semester, ask AI Coach about indexed papers, drill MCQs, review flashcards and build a day-by-day study plan.",
       },
     ],
   }),
@@ -44,10 +43,10 @@ const tools = [
   {
     n: "01",
     title: "Papers, organised the way you think",
-    body: "Pick your year, semester and branch. Every paper is one click from a download, and one more from a conversation about it.",
+    body: "Pick your year, semester and branch. Download original exam papers or ask AI Coach about their indexed questions.",
     to: "/dashboard" as const,
     cta: "Open the papers",
-    tag: "ARCHIVE + AI CHAT",
+    tag: "PAPER ARCHIVE",
     icon: FileText,
     previewType: "paper" as const,
   },
@@ -375,12 +374,6 @@ function ToolLivePreview({ type }: { type: (typeof tools)[number]["previewType"]
 function LandingPage() {
   const { allowed } = useStudyAccess();
   const visibleTools = tools.filter((tool) => allowed || !isStudyPath(tool.to));
-  const [botUrl, setBotUrl] = useState<string | null>(null);
-  useEffect(() => {
-    fetchBotUrl()
-      .then(setBotUrl)
-      .catch(() => undefined);
-  }, []);
   const [activePaperIdx, setActivePaperIdx] = useState(0);
   const [isHoveringPaper, setIsHoveringPaper] = useState(false);
   const [hoveredTool, setHoveredTool] = useState<string | null>(null);
@@ -596,17 +589,15 @@ function LandingPage() {
               </Link>
             </Magnetic>
 
-            {botUrl && (
+            {allowed && (
               <Magnetic strength={0.2}>
-                <a
-                  href={botUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to="/agent"
                   className="group inline-flex items-center gap-1.5 font-medium underline decoration-highlight decoration-[3px] underline-offset-[6px] transition-colors hover:decoration-primary"
                 >
-                  Ask the AI assistant
+                  Open AI Coach
                   <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </a>
+                </Link>
               </Magnetic>
             )}
           </motion.div>

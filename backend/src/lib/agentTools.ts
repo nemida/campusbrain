@@ -704,9 +704,9 @@ Return a JSON object: {"cards":[{"front":"","back":""}]}`;
     {
       name: "get_paper_questions",
       description:
-        "Fetch all extracted questions from a specific past paper by its ID (get IDs from list_papers). Returns the full question text, label, and marks for each question.",
+        "Fetch all extracted questions from a past paper by its selected paper ID or an ID from list_papers. Returns the question text, label, and marks.",
       schema: z.object({
-        paperId: z.string().describe("Resource/paper ID from list_papers"),
+        paperId: z.string().describe("Selected paper ID or resource ID from list_papers"),
       }),
     },
   );

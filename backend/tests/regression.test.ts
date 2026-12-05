@@ -265,7 +265,6 @@ before(async () => {
     CLOUDINARY_CLOUD_NAME: "test",
     CLOUDINARY_API_KEY: "test",
     CLOUDINARY_API_SECRET: "test",
-    BOT_BASE_URL: "https://example.com",
     GROQ_API_KEY: "",
     GEMINI_API_KEY: "",
     HUGGINGFACE_API_KEY: "",
@@ -285,7 +284,6 @@ before(async () => {
   app.use("/mcq", (await import("../src/routes/mcq.js")).default);
   app.use("/flashcards", (await import("../src/routes/flashcards.js")).default);
   app.use("/resources", (await import("../src/routes/resources.js")).default);
-  app.use("/bot", (await import("../src/routes/bot.js")).default);
   app.use("/plans", (await import("../src/routes/studyPlans.js")).default);
   app.use("/questions", (await import("../src/routes/questions.js")).default);
   app.use("/profile", (await import("../src/routes/profile.js")).default);
@@ -1333,44 +1331,4 @@ test("generic and duplicate cached aliases cannot turn unrelated PYQs into trust
   ]);
   const profiles = await getCachedProfiles(["Trees"]);
   assert.deepEqual(profiles.get("|trees")?.aliases, ["Tree Traversal"]);
-});
-
-test("external chatbot base URL is available without a resource lookup", async (context) => {
-  stub(context, prisma.resource, "findUnique", async () => {
-    throw new Error("Unexpected resource lookup");
-  });
-  const response = await request("/bot/url");
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { url: "https://example.com" });
-});
-
-test("paper-chat handoff restores all resource parameters with correct URL encoding", async (context) => {
-  const fileUrl =
-    "https://files.example.com/exam file.pdf?download=1&version=2";
-  stub(context, prisma.resource, "findUnique", async () => ({
-    id: "paper1",
-    year: 2025,
-    fileUrl,
-    subject: {
-      code: "CS101",
-      name: "Data Structures & Algorithms",
-      semester: 3,
-      branch: { code: "CS", name: "Computer Science" },
-    },
-  }));
-  const response = await request("/bot/url?resourceId=paper1");
-  assert.equal(response.status, 200);
-  const url = new URL((await response.json()).url);
-  assert.equal(url.origin, "https://example.com");
-  assert.equal(url.searchParams.get("paperId"), "CS101_2025");
-  assert.equal(url.searchParams.get("pdfUrl"), fileUrl);
-  assert.equal(url.searchParams.get("subject"), "DataStructuresAlgorithms");
-  assert.equal(url.searchParams.get("semester"), "3");
-  assert.equal(url.searchParams.get("year"), "2025");
-  assert.equal(url.searchParams.get("branch"), "CS");
-});
-
-test("paper-chat handoff reports a missing resource", async (context) => {
-  stub(context, prisma.resource, "findUnique", async () => null);
-  assert.equal((await request("/bot/url?resourceId=missing")).status, 404);
 });

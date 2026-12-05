@@ -12,7 +12,7 @@ cloudinary.config({
 export interface UploadResult {
   /** Stable public ID used to delete/transform the asset later */
   publicId: string;
-  /** HTTPS URL the Streamlit app (and students) can fetch directly */
+  /** HTTPS URL students can fetch directly */
   secureUrl: string;
   /** File size in bytes reported by Cloudinary */
   bytes: number;

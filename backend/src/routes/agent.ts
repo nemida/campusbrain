@@ -18,6 +18,7 @@ const router = Router();
 
 const chatSchema = z.object({
   message: z.string().trim().min(1).max(4000),
+  paperId: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/).optional(),
   history: z
     .array(
       z.object({
@@ -62,6 +63,7 @@ router.post(
             if (!disconnected) res.write(`data: ${JSON.stringify(event)}\n\n`);
           },
           controller.signal,
+          body.paperId,
         );
       } finally {
         clearInterval(heartbeat);

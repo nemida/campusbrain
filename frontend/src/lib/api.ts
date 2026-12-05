@@ -199,10 +199,6 @@ export interface AuthUser {
   role: "STUDENT" | "TEACHER" | "ADMIN";
 }
 
-export interface BotUrlResponse {
-  url: string;
-}
-
 export interface LoginResponse {
   accessToken: string;
   refreshToken: string;
@@ -391,14 +387,6 @@ export async function fetchPapersByTopic(
   if (subjectId) params.set("subjectId", subjectId);
   if (topK !== 5) params.set("topK", String(topK));
   return apiFetch<PapersByTopicResponse>(`/api/resources/by-topic?${params.toString()}`);
-}
-
-// ── External paper-chat handoff ────────────────────────────────────────────────
-
-export async function fetchBotUrl(resourceId?: string): Promise<string> {
-  const qs = resourceId ? `?resourceId=${encodeURIComponent(resourceId)}` : "";
-  const data = await apiFetch<BotUrlResponse>(`/api/bot/url${qs}`);
-  return data.url;
 }
 
 // ── Study Plans ───────────────────────────────────────────────────────────────
@@ -1375,6 +1363,7 @@ export interface AgentEvent {
 export async function streamAgentChat(
   message: string,
   history: { role: "user" | "assistant"; content: string }[],
+  paperId: string | undefined,
   onEvent: (event: AgentEvent) => void,
 ): Promise<void> {
   const doFetch = async () => {
@@ -1385,7 +1374,7 @@ export async function streamAgentChat(
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ message, history }),
+      body: JSON.stringify({ message, history, paperId }),
     });
   };
 

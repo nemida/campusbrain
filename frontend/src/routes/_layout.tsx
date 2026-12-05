@@ -8,11 +8,10 @@
  * dashboard.tsx keeps its own Header so it isn't affected.
  */
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Header } from "@/components/campus/Header";
 import { LoginModal } from "@/components/campus/LoginModal";
 import { useAuthStore, logout as authLogout } from "@/lib/auth";
-import { fetchBotUrl } from "@/lib/api";
 import { isStudyPath, useStudyAccess } from "@/lib/studyAccess";
 
 export const Route = createFileRoute("/_layout")({
@@ -27,14 +26,7 @@ function SharedLayout() {
   const isAdmin = user?.role === "ADMIN" || user?.role === "TEACHER";
 
   const [loginOpen, setLoginOpen] = useState(false);
-  const [botUrl, setBotUrl] = useState("#");
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    fetchBotUrl()
-      .then(setBotUrl)
-      .catch(() => undefined);
-  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -43,7 +35,6 @@ function SharedLayout() {
         userName={user?.name}
         query={query}
         onQueryChange={setQuery}
-        botUrl={botUrl}
         onLoginClick={() => setLoginOpen(true)}
         onLogout={() => {
           void authLogout();

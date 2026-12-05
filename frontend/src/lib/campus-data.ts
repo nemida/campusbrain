@@ -21,7 +21,7 @@ export type ExamType = "Mid-Sem" | "End-Sem";
 
 /**
  * Frontend Paper shape — matches the API response fields the table uses.
- * `id` is the database resource ID (used for delete and bot-URL lookup).
+ * `id` is the database resource ID (used for deletion and AI Coach paper selection).
  */
 export type Paper = {
   id: string;
