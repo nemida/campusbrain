@@ -1366,6 +1366,11 @@ export async function streamAgentChat(
   paperId: string | undefined,
   onEvent: (event: AgentEvent) => void,
 ): Promise<void> {
+  // Older API deployments may ignore paperId, but still receive the message.
+  const paperHint = paperId
+    ? `\n\nSelected past paper ID: ${paperId}. For questions about this paper, use get_paper_questions with this exact ID.`
+    : "";
+  const requestMessage = message.slice(0, 4000 - paperHint.length) + paperHint;
   const doFetch = async () => {
     const token = getAccessToken();
     return fetch(`${BASE}/api/agent/chat`, {
@@ -1374,7 +1379,7 @@ export async function streamAgentChat(
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ message, history, paperId }),
+      body: JSON.stringify({ message: requestMessage, history, paperId }),
     });
   };
 
