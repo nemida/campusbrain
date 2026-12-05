@@ -53,8 +53,7 @@ export const Route = createFileRoute("/dashboard")({
       { property: "og:title", content: "CampusBrain — Academic Portal for PYQs" },
       {
         property: "og:description",
-        content:
-          "Find subjects, download past papers, and study indexed questions with AI Coach.",
+        content: "Find subjects, download past papers, and study indexed questions with AI Coach.",
       },
     ],
   }),
